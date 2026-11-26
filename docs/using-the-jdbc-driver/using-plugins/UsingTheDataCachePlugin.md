@@ -20,6 +20,9 @@ Only `Statement.executeQuery(String)` results are cached. The plugin reads the S
 
 If you want a cache that is shared across processes, scales independently, and is opted into per query, see the [Remote Query Cache Plugin](./UsingTheRemoteQueryCachePlugin.md) instead.
 
+> [!WARNING]
+> `dataCache` and `remoteQueryCache` are incompatible together, do not enable both for the same connection.
+
 ## How cached results are isolated
 
 The cache key combines the SQL text with the following, so that connections with a different database identity do not share cached results:
@@ -29,7 +32,7 @@ The cache key combines the SQL text with the following, so that connections with
 - the `user` connection property
 - the authorization session state the wrapper reads from the database: the session user and the current user or role, `search_path` and the resolved search path on PostgreSQL, and the active roles and current database on MySQL and MariaDB
 
-The wrapper reads the authorization session state when the connection opens, and again after the application runs SQL that changes it, such as `SET ROLE`, `SET search_path` or `USE`. It uses the same session-state tracking as the [Remote Query Cache Plugin](./UsingTheRemoteQueryCachePlugin.md) with `cacheEnableDatabaseMultiTenancy` enabled, and has the same limits. The tracking is best-effort hardening and is not a security boundary. It does not see session settings outside the authorization state, such as `SET TIME ZONE` or settings applied through connection options, and it does not see statement settings such as `Statement.setMaxRows`. See [Security scope and application requirements](./UsingTheRemoteQueryCachePlugin.md#security-scope-and-application-requirements).
+The wrapper reads the authorization session state when the connection opens, and again after the application runs SQL that changes it, such as `SET ROLE`, `SET search_path` or `USE`. It uses the same session-state tracking as the [Remote Query Cache Plugin](./UsingTheRemoteQueryCachePlugin.md) with `cacheEnableDatabaseMultiTenancy` enabled, and has the same limits, with one difference: when a transaction ends or auto-commit is turned back on and the state is still known, this plugin keeps it instead of reading it again, so a change the wrapper does not recognize, such as a role set inside a function, stays out of the key until the next recognized change or connection change. The tracking is best-effort hardening and is not a security boundary. It does not see session settings outside the authorization state, such as `SET TIME ZONE` or settings applied through connection options, and it does not see statement settings such as `Statement.setMaxRows`. See [Security scope and application requirements](./UsingTheRemoteQueryCachePlugin.md#security-scope-and-application-requirements).
 
 When the wrapper cannot tell which identity a query would run under, the query bypasses the cache and goes to the database. This happens when:
 

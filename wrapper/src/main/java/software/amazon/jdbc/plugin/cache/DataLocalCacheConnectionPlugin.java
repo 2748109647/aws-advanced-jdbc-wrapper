@@ -120,7 +120,7 @@ public class DataLocalCacheConnectionPlugin extends AbstractConnectionPlugin {
 
   public DataLocalCacheConnectionPlugin(final PluginService pluginService, final Properties props) {
     this.pluginService = pluginService;
-    this.authorizationTracker = new CacheAuthorizationTracker(pluginService);
+    this.authorizationTracker = new CacheAuthorizationTracker(pluginService, true);
     this.telemetryFactory = pluginService.getTelemetryFactory();
     this.dataCacheTriggerCondition = DATA_CACHE_TRIGGER_CONDITION.getString(props);
     final String configuredUser = PropertyDefinition.USER.getString(props);

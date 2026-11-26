@@ -143,7 +143,7 @@ public class RemoteQueryCachePlugin extends AbstractConnectionPlugin implements 
       throw new RuntimeException(Messages.get("RemoteQueryCachePlugin.notInClassPath", new Object[]{e}));
     }
     this.pluginService = servicesContainer.getPluginService();
-    this.authorizationTracker = new CacheAuthorizationTracker(this.pluginService);
+    this.authorizationTracker = new CacheAuthorizationTracker(this.pluginService, false);
     this.telemetryFactory = servicesContainer.getTelemetryFactory();
 
     // Register CacheMonitor type with MonitorService

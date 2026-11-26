@@ -79,13 +79,26 @@ final class CacheAuthorizationTracker {
           JdbcMethod.NOTIFYCONNECTIONCHANGED.methodName)));
 
   private final PluginService pluginService;
+  private final boolean keepKnownStateAtTransactionEnd;
   private final AtomicBoolean authorizationStateWarningLogged = new AtomicBoolean(false);
   private final AtomicBoolean untrackedAuthorizationStateWarningLogged = new AtomicBoolean(false);
   private final AtomicBoolean refreshFailureWarningLogged = new AtomicBoolean(false);
   private final AtomicLong connectionGeneration = new AtomicLong();
 
-  CacheAuthorizationTracker(final PluginService pluginService) {
+  /**
+   * Creates a tracker for one connection.
+   *
+   * @param pluginService the plugin service of the connection
+   * @param keepKnownStateAtTransactionEnd whether a state that is still known when a transaction
+   *     ends with auto-commit off, or when auto-commit is turned back on, is kept instead of being
+   *     marked unknown and read again. Keeping it avoids a query and keeps caching on, but a change
+   *     the tracker does not recognize, such as a role set inside a function, then stays out of the
+   *     key until the next recognized change or connection change.
+   */
+  CacheAuthorizationTracker(
+      final PluginService pluginService, final boolean keepKnownStateAtTransactionEnd) {
     this.pluginService = pluginService;
+    this.keepKnownStateAtTransactionEnd = keepKnownStateAtTransactionEnd;
   }
 
   static Set<String> withTrackedMethods(final Set<String> queryMethods) {
@@ -262,7 +275,8 @@ final class CacheAuthorizationTracker {
 
     try {
       final boolean autoCommit = currentConnection.getAutoCommit();
-      if (!changesState
+      if (this.keepKnownStateAtTransactionEnd
+          && !changesState
           && (doesSwitchAutoCommitFalseTrue || !autoCommit)
           && sessionStateService.getAuthorizationState().isPresent()) {
         // The state is never read inside a transaction, so a tracked statement in this transaction
